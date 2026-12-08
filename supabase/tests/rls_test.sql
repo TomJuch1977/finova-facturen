@@ -5,7 +5,7 @@
 begin;
 
 create schema test;
-grant usage on schema test to anon, authenticated;
+grant usage on schema test to anon, authenticated, service_role;
 
 create function test.eq(actual bigint, expected bigint, label text) returns void
 language plpgsql as $$
@@ -40,7 +40,7 @@ language sql as $$
   select set_config('request.jwt.claims', json_build_object('sub', p_user, 'role', 'authenticated')::text, true)
 $$;
 
-grant execute on all functions in schema test to anon, authenticated;
+grant execute on all functions in schema test to anon, authenticated, service_role;
 
 -- Testdata ----------------------------------------------------------------
 insert into auth.users (id, email) values
@@ -211,6 +211,34 @@ select test.throws($$
   insert into public.profiles (user_id, office_id, role)
   values ('00000000-0000-0000-0000-0000000000a4', '10000000-0000-0000-0000-00000000000a', 'office_admin') $$,
   'ander kantoor kan geen gebruikers aan Finova toevoegen');
+reset role;
+
+-- Wachtrij (M1) --------------------------------------------------------------
+select test.eq((select count(*) from public.jobs where type = 'extract'), 4,
+  'elk nieuw document krijgt een herkenningstaak');
+
+select test.login('00000000-0000-0000-0000-0000000000a3');
+set local role authenticated;
+select test.eq((select count(*) from public.jobs), 0, 'klant ziet de wachtrij niet');
+select test.throws($$ select * from public.claim_jobs('extract', 5) $$, 'klant kan geen taken oppakken');
+select test.throws($$ select * from public.administration_by_alias('x') $$, 'klant kan aliassen niet opzoeken');
+reset role;
+
+select test.login('00000000-0000-0000-0000-0000000000a1');
+set local role authenticated;
+select test.eq((select count(*) from public.jobs), 0, 'kantoorbeheerder ziet de wachtrij niet direct');
+reset role;
+
+select set_config('request.jwt.claims', '', true);
+set local role service_role;
+select test.eq((select count(*) from public.claim_jobs('extract', 2)), 2, 'server pakt maximaal het gevraagde aantal taken');
+select test.eq((select count(*) from public.claim_jobs('extract', 10)), 2, 'een opgepakte taak wordt niet nog eens uitgedeeld');
+select public.finish_job((select min(id) from public.jobs), 'testfout');
+select test.ok((select status = 'queued' and run_after > now() from public.jobs where id = (select min(id) from public.jobs)),
+  'mislukte taak wordt later opnieuw ingepland');
+select test.eq((select count(*) from public.administration_by_alias(
+  (select inbound_alias from public.administrations where id = '20000000-0000-0000-0000-0000000000a1'))), 1,
+  'server vindt administratie op aanleveralias');
 reset role;
 
 -- Anoniem ------------------------------------------------------------------

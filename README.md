@@ -58,3 +58,11 @@ insert into public.profiles (user_id, office_id, role, full_name)
 select id, (select id from public.offices where name = 'Finova Partners'), 'office_admin', 'Naam'
 from auth.users where email = 'naam@finovapartners.nl';
 ```
+
+## M1: aanleveren en herkennen
+
+- Klanten kiezen op `/aanleveren` een administratie en maken een foto of kiezen een PDF. Foto's worden in de browser verkleind; dubbele bestanden worden herkend op sha256.
+- Elk nieuw document krijgt automatisch een taak in `jobs`. `/api/jobs` (cron, `Authorization: Bearer $CRON_SECRET`) en de upload zelf laten de wachtrij draaien.
+- Herkenning: Claude leest kopvelden en btw-regels uit (model via `CLAUDE_EXTRACTION_MODEL`). Daarna controleert de code totalen, btw-tarieven, datums, IBAN (mod-97) en btw-nummer, zoekt de leverancier op btw-nummer, KvK, IBAN of naam en zet een boekingsvoorstel klaar (status `to_review`).
+- Mail: Postmark inbound stuurt naar `/api/inbound/postmark` (basic auth). Het adres `<alias>@$INBOUND_MAIL_DOMAIN` bepaalt de administratie; elke PDF of foto wordt een document.
+- Tests: `npm test` (unit), `scripts/test-db.sh` (RLS en wachtrij).

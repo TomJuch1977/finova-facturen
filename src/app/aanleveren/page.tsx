@@ -1,10 +1,11 @@
 import { Suspense } from "react";
 import { Loading } from "@/components/loading";
+import Link from "next/link";
 import { redirect } from "next/navigation";
 import { AppHeader } from "@/components/app-header";
 import { requireProfile } from "@/lib/profile";
 
-// Startpunt voor klanten. Foto maken en uploaden volgt in mijlpaal M1.
+// Startpunt voor klanten: kies de administratie om voor aan te leveren.
 async function ClientHome() {
   const { supabase, profile } = await requireProfile();
   if (!profile) redirect("/geen-toegang");
@@ -23,8 +24,10 @@ async function ClientHome() {
         {administrations?.length ? (
           <ul className="flex flex-col gap-3">
             {administrations.map((a) => (
-              <li key={a.id} className="rounded-lg bg-white p-4 shadow-sm">
-                {a.name}
+              <li key={a.id}>
+                <Link href={`/aanleveren/${a.id}`} className="block rounded-lg bg-white p-4 shadow-sm hover:bg-slate-50">
+                  {a.name}
+                </Link>
               </li>
             ))}
           </ul>
