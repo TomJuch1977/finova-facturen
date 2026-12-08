@@ -9,7 +9,7 @@ Bouwplan: https://claude.ai/artifact/9A1jNawqqiDqLPARAC6iY4
 ## Stand
 
 - **M0 Fundament** (deze versie): datamodel, Row Level Security per rol, opslagbucket,
-  inloggen met e-maillink, startpagina's voor kantoor en klant.
+  inloggen met e-mail en wachtwoord (met wachtwoord vergeten), startpagina's voor kantoor en klant.
 - M1 Aanleveren en herkennen, M2 Werkvoorraad en Exact, M3 AFAS: volgen.
 
 ## Techniek
@@ -45,9 +45,12 @@ Met de Supabase CLI kan het ook volledig lokaal: `npx supabase start` en daarna
 
 ## Eerste kantoorbeheerder aanmaken
 
-Gebruikers loggen alleen in als ze zijn uitgenodigd. Na het toepassen van de migraties:
+Gebruikers loggen in met e-mail en wachtwoord en kunnen zich niet zelf registreren.
+Zet in het Supabase-dashboard onder Authentication > Sign In / Providers "Allow new users to sign up" uit,
+en voeg `https://<app-domein>/auth/callback` toe aan de Redirect URLs. Daarna:
 
-1. Nodig de gebruiker uit in het Supabase-dashboard (Authentication > Users > Invite).
+1. Nodig de gebruiker uit (Authentication > Users > Invite) met als redirect
+   `https://<app-domein>/auth/callback?next=/wachtwoord-instellen`; de gebruiker kiest dan zelf een wachtwoord.
 2. Koppel het account aan het kantoor in de SQL-editor:
 
 ```sql
